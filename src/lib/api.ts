@@ -175,12 +175,25 @@ export const vendorApi = {
     username?: string;
     password: string;
     platform?: string;
+    otp?: string;
+    otp_key?: string;
   }) => {
     const response = await authClient.post("/v1/auth/login", {
       ...credentials,
       platform: "vendor",
     });
     return response.data?.data || response.data;
+  },
+
+  // Two-step sign-in (authenticator, or email fallback) after login returned require_2fa
+  verify2FA: async (data: { temp_token: string; code: string; type: "authenticator" | "email"; otp_key?: string }) => {
+    const response = await authClient.post("/v1/auth/2fa/verify", { ...data, platform: "vendor" });
+    return response.data?.data || response.data;
+  },
+
+  request2FAEmailFallback: async (temp_token: string) => {
+    const response = await authClient.post("/v1/auth/2fa/fallback-email", { temp_token });
+    return response.data;
   },
 
   logout: async () => {
@@ -317,6 +330,44 @@ export const vendorApi = {
 
   updateProfile: async (data: any) => {
     const response = await apiClient.put("/v1/vendor/portal/profile", data);
+    return response.data;
+  },
+
+  // Stock (read-only for vendors) and incoming stock notices
+  getStockAlerts: async (all = false) => {
+    const response = await apiClient.get("/v1/vendor/portal/stock/alerts", { params: all ? { all: 1 } : undefined });
+    return response.data;
+  },
+
+  getInboundNotices: async () => {
+    const response = await apiClient.get("/v1/vendor/portal/stock/inbound");
+    return response.data;
+  },
+
+  createInboundNotice: async (data: {
+    lines: { variant_uuid: string; qty: number }[];
+    expected_at?: string | null;
+    courier?: string | null;
+    tracking_no?: string | null;
+    note?: string | null;
+  }) => {
+    const response = await apiClient.post("/v1/vendor/portal/stock/inbound", data);
+    return response.data;
+  },
+
+  cancelInboundNotice: async (uuid: string) => {
+    const response = await apiClient.post(`/v1/vendor/portal/stock/inbound/${uuid}/cancel`);
+    return response.data;
+  },
+
+  // Bank account changes (emailed code, then admin approval)
+  getBankChangeRequests: async () => {
+    const response = await apiClient.get("/v1/vendor/portal/bank-change-requests");
+    return response.data;
+  },
+
+  verifyBankChange: async (uuid: string, otp: string) => {
+    const response = await apiClient.post(`/v1/vendor/portal/bank-change-requests/${uuid}/verify`, { otp });
     return response.data;
   },
 

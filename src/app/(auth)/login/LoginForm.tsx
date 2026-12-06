@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { Lock, Mail, User, AlertCircle, ArrowRight } from "lucide-react";
 import MaintenanceModal, { MaintenanceData } from "@/components/MaintenanceModal";
 import LoginPreparingModal from "@/components/LoginPreparingModal";
+import TwoFactorStep, { TwoFactorChallenge } from "./TwoFactorStep";
 
 export default function LoginForm() {
   const [loginMethod, setLoginMethod] = useState<"email" | "username">("username");
@@ -26,6 +27,7 @@ export default function LoginForm() {
   const [isGoogleEnabled, setIsGoogleEnabled] = useState(false);
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [twoFactor, setTwoFactor] = useState<{ challenge: TwoFactorChallenge; credentials: { email?: string; username?: string; password: string } } | null>(null);
   const router = useRouter();
   const { login } = useAuth();
 
@@ -223,6 +225,10 @@ export default function LoginForm() {
           : { username: identifier.trim(), password };
 
       const response = await vendorApi.login(payload);
+      if (response?.require_2fa && !(response?.access_token || response?.token)) {
+        setTwoFactor({ challenge: response, credentials: payload });
+        return;
+      }
       handleAuthSuccess(response);
     } catch (err: any) {
       if (err.response?.status === 503 || err.response?.data?.code === "maintenance") {
@@ -271,6 +277,17 @@ export default function LoginForm() {
             </div>
           )}
 
+          {twoFactor ? (
+            <TwoFactorStep
+              challenge={twoFactor.challenge}
+              credentials={twoFactor.credentials}
+              onSuccess={(res) => {
+                setTwoFactor(null);
+                handleAuthSuccess(res);
+              }}
+              onCancel={() => setTwoFactor(null)}
+            />
+          ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div
               role="tablist"
@@ -451,6 +468,7 @@ export default function LoginForm() {
               </div>
             </div>
           </form>
+          )}
 
 
           <div className="divider my-4 text-xs text-base-content/30" />
