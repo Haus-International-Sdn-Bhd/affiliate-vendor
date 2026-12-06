@@ -19,6 +19,7 @@ import {
   ChevronDown,
   PanelLeft,
   Boxes,
+  Truck,
   PlusCircle,
   TrendingUp,
   FileSpreadsheet,
@@ -340,6 +341,12 @@ export default function DashboardLayout({
           permission: "vendor.catalog.breakdown",
           dataTour: "nav-breakdown",
         },
+        {
+          name: "Stock & Shipments",
+          href: "/vendor-portal/catalog/stock",
+          icon: Truck,
+          permission: "vendor.catalog.view",
+        },
       ],
     },
     {
@@ -476,6 +483,8 @@ export default function DashboardLayout({
         pathname.endsWith("/products")
       ) {
         items.push({ label: "Manage Product" });
+      } else if (pathname.includes("/catalog/stock")) {
+        items.push({ label: "Stock & Shipments" });
       } else if (
         pathname.includes("/add-product") ||
         pathname.includes("/new")
