@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { vendorApi } from '@/lib/api';
+import { BankChangeStatusBanner } from '@/components/BankChangeVerify';
 import {
   User,
   Building2,
@@ -64,6 +65,7 @@ export default function VendorProfilePage() {
 
   return (
     <div className="space-y-6 w-full">
+      <BankChangeStatusBanner />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

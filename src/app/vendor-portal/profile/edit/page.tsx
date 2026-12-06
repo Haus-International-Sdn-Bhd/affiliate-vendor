@@ -24,6 +24,7 @@ import {
   FileText,
 } from 'lucide-react';
 import VendorLoader from '@/components/VendorLoader';
+import { BankChangeOtpModal, BankChangeStatusBanner } from '@/components/BankChangeVerify';
 import { SUPPORTED_BANKS, findBankByName } from '@/lib/banks';
 
 const profileLoadingStages = [
@@ -47,6 +48,7 @@ export default function EditVendorProfilePage() {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [pendingBankChange, setPendingBankChange] = useState<any | null>(null);
 
   const [formData, setFormData] = useState({
     first_name: '',
@@ -216,7 +218,7 @@ export default function EditVendorProfilePage() {
     setSuccessMsg(null);
 
     try {
-      await vendorApi.updateProfile({
+      const result = await vendorApi.updateProfile({
         first_name: formData.first_name,
         last_name: formData.last_name,
         phone_number: formData.phone_number,
@@ -239,6 +241,13 @@ export default function EditVendorProfilePage() {
 
       if (refreshBrand) {
         await refreshBrand();
+      }
+
+      if (result?.bank_change_request) {
+        // Bank details changed: the new account needs the emailed code, then admin approval.
+        setSuccessMsg('Profile saved. Confirm the bank change with the code we emailed you.');
+        setPendingBankChange(result.bank_change_request);
+        return;
       }
 
       setSuccessMsg('Profile and brand details updated successfully!');
@@ -328,6 +337,19 @@ export default function EditVendorProfilePage() {
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
+      )}
+
+      <BankChangeStatusBanner />
+      {pendingBankChange && (
+        <BankChangeOtpModal
+          request={pendingBankChange}
+          onClose={() => setPendingBankChange(null)}
+          onVerified={(msg) => {
+            setPendingBankChange(null);
+            setSuccessMsg(msg);
+            setTimeout(() => router.push('/vendor-portal/profile'), 1500);
+          }}
+        />
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
