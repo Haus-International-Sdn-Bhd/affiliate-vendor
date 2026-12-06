@@ -360,6 +360,28 @@ export const vendorApi = {
     return response.data;
   },
 
+  // Bulk SKU edit: CSV export, then import (preview with confirm=false, apply with confirm=true)
+  exportSkus: async (): Promise<Blob> => {
+    const response = await apiClient.get("/v1/vendor/portal/skus/export", { responseType: "blob" });
+    return response.data;
+  },
+
+  importSkus: async (file: File, confirm: boolean) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("confirm", confirm ? "1" : "0");
+    try {
+      const response = await apiClient.post("/v1/vendor/portal/skus/import", form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return response.data;
+    } catch (err: any) {
+      // 422 carries the row errors to show; anything else is a real failure
+      if (err?.response?.status === 422 && err.response.data?.data) return err.response.data;
+      throw err;
+    }
+  },
+
   // Bank account changes (emailed code, then admin approval)
   getBankChangeRequests: async () => {
     const response = await apiClient.get("/v1/vendor/portal/bank-change-requests");

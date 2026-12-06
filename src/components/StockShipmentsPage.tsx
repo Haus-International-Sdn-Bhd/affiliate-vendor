@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, PackageX, Plus, Trash2, Truck, RefreshCw } from 'lucide-react';
 import { vendorApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import BulkSkuEditCard from '@/components/BulkSkuEditCard';
 
 interface SkuStock {
   variant_uuid: string;
@@ -275,6 +276,8 @@ export default function StockShipmentsPage() {
           )}
         </div>
       </div>
+
+      <BulkSkuEditCard onApplied={load} />
 
       {showForm && (
         <div className="modal modal-open">
