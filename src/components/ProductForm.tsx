@@ -94,12 +94,12 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
   );
   const [variants, setVariants] = useState<ProductVariant[]>(
     initialData?.variants || [
-      { name: 'Standard', sku: sku ? `${sku}-std` : 'STD-01', price: Number(price) || 0, stock: 10 }
+      { name: 'Standard', sku: sku ? `${sku}-std` : 'STD-01', price: Number(price) || 0, stock: 0 }
     ]
   );
 
   // Step 4: Stock
-  const [stock, setStock] = useState(initialData?.stock ? String(initialData.stock) : '0');
+  const [stock] = useState(initialData?.stock ? String(initialData.stock) : '0');
   const [trackInventory, setTrackInventory] = useState<boolean>(
     (initialData as any)?.track_inventory !== undefined ? Boolean((initialData as any)?.track_inventory) : true
   );
@@ -208,7 +208,7 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
         name: `Option ${variants.length + 1}`,
         sku: sku ? `${sku}-${variants.length + 1}` : `SKU-${variants.length + 1}`,
         price: Number(price) || 0,
-        stock: 10,
+        stock: 0,
       },
     ]);
   };
@@ -273,7 +273,6 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
         price: parseFloat(price) || 0,
         compare_at_price: compareAtPrice ? parseFloat(compareAtPrice) : null,
         cost_price: costPrice ? parseFloat(costPrice) : null,
-        stock: parseInt(stock, 10) || 0,
         track_inventory: trackInventory,
         low_stock_threshold: lowStockThreshold,
         short_description: shortDescription,
@@ -286,12 +285,13 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
         featured_image: featuredImage,
         gallery_images: galleryImages,
         has_variants: hasVariants,
-        variants: hasVariants ? variants : [],
+        // Stock is not sent: it comes from warehouse receipts, not from this form.
+        variants: hasVariants ? variants.map(({ stock: _stock, ...v }: any) => v) : [],
       };
 
       if (isEditing && initialData?.id) {
-        await vendorApi.updateProduct(String(initialData.id), payload);
-        setSuccess('Product updated successfully!');
+        const updated = await vendorApi.updateProduct(String(initialData.id), payload);
+        setSuccess(['Product updated successfully!', ...(updated?.notices || [])].join(' '));
       } else {
         const created = await vendorApi.createProduct(payload);
         const newId = created?.product?.id || created?.data?.id || created?.id;
@@ -884,12 +884,12 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
                               />
                             </td>
                             <td className="text-right">
-                              <input
-                                type="number"
-                                className="input input-bordered input-xs w-24 text-right text-xs font-bold tabular-nums"
-                                value={v.stock}
-                                onChange={(e) => handleUpdateVariant(idx, 'stock', parseInt(e.target.value, 10) || 0)}
-                              />
+                              <span
+                                className="text-xs font-bold tabular-nums"
+                                title="Set by the warehouse when stock is received"
+                              >
+                                {Number(v.stock) || 0}
+                              </span>
                             </td>
                             <td className="text-center">
                               <button
@@ -924,20 +924,17 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
               <div>
                 <h3 className="text-base font-bold text-base-content">Inventory & Allocation</h3>
                 <p className="text-xs text-base-content/60 mb-4">
-                  Manage inventory tracking, warehouse availability, and threshold notifications.
+                  Stock is counted by the warehouse that holds it, per SKU. You can see it here but not change it.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="p-4 rounded-xl border border-base-200 bg-base-100 space-y-2">
                     <span className="text-xs font-bold text-base-content block">Total Inventory Stock</span>
-                    <input
-                      type="number"
-                      min="0"
-                      className="input input-bordered input-sm w-full text-xs font-bold tabular-nums"
-                      value={stock}
-                      onChange={(e) => setStock(e.target.value)}
-                    />
-                    <span className="text-[10px] text-base-content/50 block">Available units for dispatch</span>
+                    <div className="text-lg font-bold tabular-nums">{Number(stock) || 0}</div>
+                    <span className="text-[10px] text-base-content/50 block">
+                      Units available to sell. Set by the warehouse when your stock is received; contact Haus to
+                      send more stock.
+                    </span>
                   </div>
 
                   <div className="p-4 rounded-xl border border-base-200 bg-base-100 space-y-2">
