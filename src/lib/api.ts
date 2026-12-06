@@ -479,6 +479,11 @@ export const vendorApi = {
   },
 
   // Accounting & Statements
+  getVendorSummary: async (params?: { start_date?: string; date_from?: string; date_to?: string }) => {
+    const response = await apiClient.get("/v1/vendor/portal/reporting/vendor-summary", { params });
+    return response.data;
+  },
+
   getStatements: async (params?: { page?: number; per_page?: number }) => {
     const response = await apiClient.get("/v1/vendor/portal/statements", {
       params,

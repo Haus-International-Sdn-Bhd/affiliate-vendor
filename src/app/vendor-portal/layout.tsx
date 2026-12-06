@@ -372,6 +372,12 @@ export default function DashboardLayout({
           permission: "vendor.insights.performance_report",
           dataTour: "nav-performance-report",
         },
+        {
+          name: "All Brands",
+          href: "/vendor-portal/insights/all-brands",
+          icon: Store,
+          permission: "vendor.insights.sales_report",
+        },
       ],
     },
     {
@@ -517,6 +523,8 @@ export default function DashboardLayout({
         pathname.includes("/reporting/products")
       ) {
         items.push({ label: "Performance Report" });
+      } else if (pathname.includes("/all-brands")) {
+        items.push({ label: "All Brands" });
       }
     } else if (
       pathname === "/vendor-portal/brands" ||
